@@ -3,247 +3,795 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>📊 Система управления протоколами</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>Database Protocol Manager</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
     <style>
-        body { background: #f5f7fa; padding: 20px; }
-        .card { margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-        .card-header { background: #2c3e50; color: white; font-weight: bold; }
-        .table th { background: #ecf0f1; }
-        .btn-edit { background: #3498db; color: white; }
-        .btn-delete { background: #e74c3c; color: white; }
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --light-bg: #ecf0f1;
+        }
+        
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), #1a2530);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .protocol-card {
+            border-left: 4px solid var(--secondary-color);
+            transition: transform 0.2s;
+            margin-bottom: 1rem;
+        }
+        
+        .protocol-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .btn-custom {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+        }
+        
+        .btn-custom:hover {
+            background-color: #2980b9;
+            color: white;
+        }
+        
+        .table-hover tbody tr:hover {
+            background-color: rgba(52, 152, 219, 0.05);
+        }
+        
+        .form-control:focus {
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 0.25rem rgba(52, 152, 219, 0.25);
+        }
+        
+        .status-active {
+            color: #27ae60;
+            font-weight: 500;
+        }
+        
+        .status-inactive {
+            color: #e74c3c;
+            font-weight: 500;
+        }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1 class="text-center mb-4">📊 Система управления протоколами</h1>
-        <p class="text-center text-muted mb-5">Подключено к Supabase. Таблицы загружаются...</p>
-        
-        <!-- Таблица 1: ПРОТОКОЛ -->
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span>📄 Протокол совещаний (3 записи)</span>
-                <button class="btn btn-sm btn-success" onclick="addProtocol()">+ Добавить</button>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="display-5 fw-bold mb-3">
+                        <i class="bi bi-database-fill-gear"></i> Database Protocol Manager
+                    </h1>
+                    <p class="lead mb-0">Управление протоколами базы данных в реальном времени</p>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <button class="btn btn-outline-light me-2" id="refreshBtn">
+                        <i class="bi bi-arrow-clockwise"></i> Обновить
+                    </button>
+                    <button class="btn btn-light" id="addProtocolBtn">
+                        <i class="bi bi-plus-circle"></i> Новый протокол
+                    </button>
+                </div>
             </div>
-            <div class="card-body">
-                <div id="protocol-table">
-                    <div class="text-center">
-                        <div class="spinner-border" role="status"></div>
-                        <p>Загрузка данных из таблицы "protocol"...</p>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container">
+        <!-- Stats Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-2">Всего протоколов</h6>
+                                <h3 class="mb-0" id="totalCount">0</h3>
+                            </div>
+                            <div class="bg-primary bg-opacity-10 p-3 rounded-circle">
+                                <i class="bi bi-list-ol text-primary fs-4"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-2">Активные</h6>
+                                <h3 class="mb-0" id="activeCount">0</h3>
+                            </div>
+                            <div class="bg-success bg-opacity-10 p-3 rounded-circle">
+                                <i class="bi bi-check-circle-fill text-success fs-4"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-2">На проверке</h6>
+                                <h3 class="mb-0" id="pendingCount">0</h3>
+                            </div>
+                            <div class="bg-warning bg-opacity-10 p-3 rounded-circle">
+                                <i class="bi bi-clock-history text-warning fs-4"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-2">Ошибки</h6>
+                                <h3 class="mb-0" id="errorCount">0</h3>
+                            </div>
+                            <div class="bg-danger bg-opacity-10 p-3 rounded-circle">
+                                <i class="bi bi-exclamation-triangle-fill text-danger fs-4"></i>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
-        
-        <!-- Таблица 2: РЕЕСТР -->
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span>📅 Реестр совещаний (2 записи)</span>
-                <button class="btn btn-sm btn-success" onclick="addMeeting()">+ Добавить</button>
-            </div>
+
+        <!-- Search and Filter -->
+        <div class="card mb-4 border-0 shadow-sm">
             <div class="card-body">
-                <div id="meeting-table">
-                    <div class="text-center">
-                        <div class="spinner-border" role="status"></div>
-                        <p>Загрузка данных из таблицы "meeting_register"...</p>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0">
+                                <i class="bi bi-search"></i>
+                            </span>
+                            <input type="text" class="form-control border-start-0" id="searchInput" placeholder="Поиск по названию или описанию...">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" id="statusFilter">
+                            <option value="all">Все статусы</option>
+                            <option value="active">Активные</option>
+                            <option value="inactive">Неактивные</option>
+                            <option value="pending">На проверке</option>
+                            <option value="error">С ошибками</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" id="typeFilter">
+                            <option value="all">Все типы</option>
+                            <option value="security">Безопасность</option>
+                            <option value="backup">Бэкап</option>
+                            <option value="maintenance">Обслуживание</option>
+                            <option value="access">Доступ</option>
+                        </select>
                     </div>
                 </div>
             </div>
         </div>
-        
-        <!-- Таблица 3: ИСПОЛНЕНИЕ -->
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span>✅ Исполнение поручений (2 записи)</span>
-                <button class="btn btn-sm btn-success" onclick="addExecution()">+ Добавить</button>
-            </div>
+
+        <!-- Protocols Table -->
+        <div class="card border-0 shadow-sm">
             <div class="card-body">
-                <div id="execution-table">
-                    <div class="text-center">
-                        <div class="spinner-border" role="status"></div>
-                        <p>Загрузка данных из таблицы "execution"...</p>
-                    </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle" id="protocolsTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="50">ID</th>
+                                <th>Название протокола</th>
+                                <th>Тип</th>
+                                <th>Статус</th>
+                                <th>Дата создания</th>
+                                <th>Последнее обновление</th>
+                                <th class="text-center">Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="protocolsBody">
+                            <!-- Data will be loaded here -->
+                            <tr>
+                                <td colspan="7" class="text-center py-5">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Загрузка...</span>
+                                    </div>
+                                    <p class="mt-2 text-muted">Загрузка данных...</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Pagination -->
+                <nav aria-label="Page navigation">
+                    <ul class="pagination justify-content-center mt-4" id="pagination">
+                        <!-- Pagination will be generated here -->
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </main>
+
+    <!-- Add/Edit Modal -->
+    <div class="modal fade" id="protocolModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">Новый протокол</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="protocolForm">
+                        <input type="hidden" id="protocolId">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Название протокола *</label>
+                                <input type="text" class="form-control" id="protocolName" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Тип протокола *</label>
+                                <select class="form-select" id="protocolType" required>
+                                    <option value="">Выберите тип</option>
+                                    <option value="security">Безопасность</option>
+                                    <option value="backup">Бэкап</option>
+                                    <option value="maintenance">Обслуживание</option>
+                                    <option value="access">Доступ</option>
+                                    <option value="other">Другое</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Описание</label>
+                                <textarea class="form-control" id="protocolDescription" rows="3"></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Статус *</label>
+                                <select class="form-select" id="protocolStatus" required>
+                                    <option value="active">Активный</option>
+                                    <option value="inactive">Неактивный</option>
+                                    <option value="pending">На проверке</option>
+                                    <option value="error">С ошибками</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Приоритет</label>
+                                <select class="form-select" id="protocolPriority">
+                                    <option value="low">Низкий</option>
+                                    <option value="medium" selected>Средний</option>
+                                    <option value="high">Высокий</option>
+                                    <option value="critical">Критический</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Версия</label>
+                                <input type="text" class="form-control" id="protocolVersion" value="1.0">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Ответственный</label>
+                                <input type="text" class="form-control" id="protocolResponsible">
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-custom" id="saveProtocolBtn">Сохранить</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Подключаем Supabase -->
-    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Your JavaScript -->
     <script>
-        const SUPABASE_URL = 'https://zswnhcdmmxuyvqkjpkol.supabase.co';
-        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpzd25oY2RtbXh1eXZxa2pwa29sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU0NDQxNTAsImV4cCI6MjA4MTAyMDE1MH0.7I_f9JKRUaQ9AywhSFORsUNGTVG5vRie9MtgxvlERHQ';
-        
-        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        
-        document.addEventListener('DOMContentLoaded', function() {
-            console.log('🚀 Сайт запущен. Загружаем данные из Supabase...');
-            loadProtocols();
-            loadMeetings();
-            loadExecutions();
-        });
-        
-        // 📋 ФУНКЦИЯ: Загрузить ПРОТОКОЛЫ
-        async function loadProtocols() {
-            try {
-                const { data, error } = await supabase
-                    .from('protocol')
-                    .select('*')
-                    .order('number');
-                
-                if (error) throw error;
-                
-                let html = `<table class="table table-hover">
-                    <thead><tr>
-                        <th>№</th><th>Вопрос</th><th>Исполнитель</th>
-                        <th>Срок</th><th>Статус</th><th>Действия</th>
-                    </tr></thead><tbody>`;
-                
-                data.forEach(item => {
-                    html += `<tr>
-                        <td>${item.number || ''}</td>
-                        <td>${item.agenda_question || ''}</td>
-                        <td>${item.executor || ''}</td>
-                        <td>${item.deadline || ''}</td>
-                        <td><span class="badge ${getStatusColor(item.status)}">${item.status || ''}</span></td>
-                        <td>
-                            <button class="btn btn-sm btn-edit" onclick="editProtocol(${item.id})">✏️</button>
-                            <button class="btn btn-sm btn-delete" onclick="deleteProtocol(${item.id})">🗑️</button>
-                        </td>
-                    </tr>`;
-                });
-                
-                html += '</tbody></table>';
-                document.getElementById('protocol-table').innerHTML = html;
-                
-            } catch (error) {
-                document.getElementById('protocol-table').innerHTML = 
-                    `<div class="alert alert-danger">Ошибка загрузки: ${error.message}</div>`;
-            }
-        }
-        
-        async function loadMeetings() {
-            try {
-                const { data, error } = await supabase
-                    .from('meeting_register')
-                    .select('*')
-                    .order('meeting_date', { ascending: false });
-                
-                if (error) throw error;
-                
-                let html = `<table class="table table-hover">
-                    <thead><tr>
-                        <th>Дата</th><th>Отдел</th><th>Тема</th>
-                        <th>Вопросы</th><th>Решения</th><th>KPI</th><th>Действия</th>
-                    </tr></thead><tbody>`;
-                
-                data.forEach(item => {
-                    html += `<tr>
-                        <td>${item.meeting_date || ''}</td>
-                        <td>${item.department || ''}</td>
-                        <td>${item.meeting_topic || ''}</td>
-                        <td>${item.total_questions || 0}</td>
-                        <td>${item.decisions_made || 0}</td>
-                        <td><span class="badge ${getKpiColor(item.kpi_percent)}">${item.kpi_percent || 0}%</span></td>
-                        <td>
-                            <button class="btn btn-sm btn-edit" onclick="editMeeting(${item.id})">✏️</button>
-                            <button class="btn btn-sm btn-delete" onclick="deleteMeeting(${item.id})">🗑️</button>
-                        </td>
-                    </tr>`;
-                });
-                
-                html += '</tbody></table>';
-                document.getElementById('meeting-table').innerHTML = html;
-                
-            } catch (error) {
-                document.getElementById('meeting-table').innerHTML = 
-                    `<div class="alert alert-danger">Ошибка загрузки: ${error.message}</div>`;
-            }
-        }
-        
-        async function loadExecutions() {
-            try {
-                const { data, error } = await supabase
-                    .from('execution')
-                    .select('*')
-                    .order('deadline');
-                
-                if (error) throw error;
-                
-                let html = `<table class="table table-hover">
-                    <thead><tr>
-                        <th>Поручение</th><th>Исполнитель</th><th>Срок</th>
-                        <th>Статус</th><th>Просрочка</th><th>Действия</th>
-                    </tr></thead><tbody>`;
-                
-                data.forEach(item => {
-                    const overdue = item.overdue_days > 0 ? 'text-danger fw-bold' : '';
-                    html += `<tr>
-                        <td>${item.assignment_description || ''}</td>
-                        <td>${item.executor || ''}</td>
-                        <td>${item.deadline || ''}</td>
-                        <td><span class="badge ${getStatusColor(item.status)}">${item.status || ''}</span></td>
-                        <td class="${overdue}">${item.overdue_days || 0} дн.</td>
-                        <td>
-                            <button class="btn btn-sm btn-edit" onclick="editExecution(${item.id})">✏️</button>
-                            <button class="btn btn-sm btn-delete" onclick="deleteExecution(${item.id})">🗑️</button>
-                        </td>
-                    </tr>`;
-                });
-                
-                html += '</tbody></table>';
-                document.getElementById('execution-table').innerHTML = html;
-                
-            } catch (error) {
-                document.getElementById('execution-table').innerHTML = 
-                    `<div class="alert alert-danger">Ошибка загрузки: ${error.message}</div>`;
-            }
-        }
-        
-        function getStatusColor(status) {
-            switch(status) {
-                case 'В работе': return 'bg-warning';
-                case 'Выполнено': return 'bg-success';
-                case 'Не начато': return 'bg-secondary';
-                default: return 'bg-light text-dark';
-            }
-        }
-        
-        function getKpiColor(kpi) {
-            if (kpi >= 80) return 'bg-success';
-            if (kpi >= 50) return 'bg-warning';
-            return 'bg-danger';
-        }
-        
+        // ====================
+        // CONFIGURATION
+        // ====================
+        const CONFIG = {
+            // Для локального запуска с флешки - используем localStorage как БД
+            useLocalStorage: true,
+            
+            // Если будете использовать Supabase, раскомментируйте:
+            // supabaseUrl: 'YOUR_SUPABASE_URL',
+            // supabaseKey: 'YOUR_SUPABASE_ANON_KEY',
+            
+            itemsPerPage: 10
+        };
 
-        function addProtocol() { alert('Добавить протокол - в разработке'); }
-        function addMeeting() { alert('Добавить совещание - в разработке'); }
-        function addExecution() { alert('Добавить поручение - в разработке'); }
-        
-        function editProtocol(id) { alert('Редактировать протокол ID: ' + id); }
-        function editMeeting(id) { alert('Редактировать совещание ID: ' + id); }
-        function editExecution(id) { alert('Редактировать поручение ID: ' + id); }
-        
-        async function deleteProtocol(id) {
-            if (confirm('Удалить протокол?')) {
-                await supabase.from('protocol').delete().eq('id', id);
-                loadProtocols();
+        // ====================
+        // DATA MANAGEMENT
+        // ====================
+        class DatabaseManager {
+            constructor() {
+                this.STORAGE_KEY = 'protocols_db';
+                this.initSampleData();
+            }
+            
+            initSampleData() {
+                if (!localStorage.getItem(this.STORAGE_KEY)) {
+                    const sampleData = [
+                        {
+                            id: 1,
+                            name: "Протокол резервного копирования",
+                            type: "backup",
+                            description: "Ежедневное резервное копирование базы данных",
+                            status: "active",
+                            priority: "high",
+                            version: "2.1",
+                            responsible: "Иванов И.И.",
+                            createdAt: "2024-01-15",
+                            updatedAt: "2024-03-20"
+                        },
+                        {
+                            id: 2,
+                            name: "Протокол безопасности доступа",
+                            type: "security",
+                            description: "Управление правами доступа пользователей",
+                            status: "active",
+                            priority: "critical",
+                            version: "1.5",
+                            responsible: "Петров П.П.",
+                            createdAt: "2024-02-10",
+                            updatedAt: "2024-03-18"
+                        },
+                        {
+                            id: 3,
+                            name: "Протокол технического обслуживания",
+                            type: "maintenance",
+                            description: "Плановые работы по обслуживанию БД",
+                            status: "pending",
+                            priority: "medium",
+                            version: "3.0",
+                            responsible: "Сидоров С.С.",
+                            createdAt: "2024-03-01",
+                            updatedAt: "2024-03-15"
+                        },
+                        {
+                            id: 4,
+                            name: "Протокол аудита",
+                            type: "security",
+                            description: "Регулярный аудит действий в базе данных",
+                            status: "active",
+                            priority: "medium",
+                            version: "1.2",
+                            responsible: "Кузнецов К.К.",
+                            createdAt: "2024-01-20",
+                            updatedAt: "2024-03-10"
+                        },
+                        {
+                            id: 5,
+                            name: "Протокол восстановления данных",
+                            type: "backup",
+                            description: "Процедура восстановления данных из резервной копии",
+                            status: "error",
+                            priority: "critical",
+                            version: "2.3",
+                            responsible: "Васильев В.В.",
+                            createdAt: "2024-02-28",
+                            updatedAt: "2024-03-25"
+                        }
+                    ];
+                    this.saveData(sampleData);
+                }
+            }
+            
+            getAllData() {
+                const data = localStorage.getItem(this.STORAGE_KEY);
+                return data ? JSON.parse(data) : [];
+            }
+            
+            saveData(data) {
+                localStorage.setItem(this.STORAGE_KEY, JSON.stringify(data));
+            }
+            
+            getNextId() {
+                const data = this.getAllData();
+                return data.length > 0 ? Math.max(...data.map(item => item.id)) + 1 : 1;
+            }
+            
+            // CRUD Operations
+            create(protocol) {
+                const data = this.getAllData();
+                protocol.id = this.getNextId();
+                protocol.createdAt = new Date().toISOString().split('T')[0];
+                protocol.updatedAt = protocol.createdAt;
+                data.push(protocol);
+                this.saveData(data);
+                return protocol;
+            }
+            
+            read(id = null) {
+                const data = this.getAllData();
+                if (id === null) return data;
+                return data.find(item => item.id === id);
+            }
+            
+            update(id, updates) {
+                const data = this.getAllData();
+                const index = data.findIndex(item => item.id === id);
+                if (index !== -1) {
+                    updates.updatedAt = new Date().toISOString().split('T')[0];
+                    data[index] = { ...data[index], ...updates };
+                    this.saveData(data);
+                    return data[index];
+                }
+                return null;
+            }
+            
+            delete(id) {
+                const data = this.getAllData();
+                const filteredData = data.filter(item => item.id !== id);
+                this.saveData(filteredData);
+                return true;
+            }
+            
+            search(query, filters = {}) {
+                let data = this.getAllData();
+                
+                // Search by name or description
+                if (query) {
+                    const q = query.toLowerCase();
+                    data = data.filter(item => 
+                        item.name.toLowerCase().includes(q) || 
+                        (item.description && item.description.toLowerCase().includes(q))
+                    );
+                }
+                
+                // Apply filters
+                if (filters.status && filters.status !== 'all') {
+                    data = data.filter(item => item.status === filters.status);
+                }
+                
+                if (filters.type && filters.type !== 'all') {
+                    data = data.filter(item => item.type === filters.type);
+                }
+                
+                return data;
             }
         }
-        
-        async function deleteMeeting(id) {
-            if (confirm('Удалить запись о совещании?')) {
-                await supabase.from('meeting_register').delete().eq('id', id);
-                loadMeetings();
+
+        // ====================
+        // UI MANAGER
+        // ====================
+        class UIManager {
+            constructor(db) {
+                this.db = db;
+                this.currentPage = 1;
+                this.currentFilters = {};
+                this.currentSearch = '';
+                this.initEventListeners();
+                this.loadData();
+            }
+            
+            initEventListeners() {
+                // Buttons
+                document.getElementById('refreshBtn').addEventListener('click', () => this.loadData());
+                document.getElementById('addProtocolBtn').addEventListener('click', () => this.showAddModal());
+                document.getElementById('saveProtocolBtn').addEventListener('click', () => this.saveProtocol());
+                
+                // Search and filters
+                document.getElementById('searchInput').addEventListener('input', (e) => {
+                    this.currentSearch = e.target.value;
+                    this.currentPage = 1;
+                    this.loadData();
+                });
+                
+                document.getElementById('statusFilter').addEventListener('change', (e) => {
+                    this.currentFilters.status = e.target.value;
+                    this.currentPage = 1;
+                    this.loadData();
+                });
+                
+                document.getElementById('typeFilter').addEventListener('change', (e) => {
+                    this.currentFilters.type = e.target.value;
+                    this.currentPage = 1;
+                    this.loadData();
+                });
+            }
+            
+            loadData() {
+                const allData = this.db.search(this.currentSearch, this.currentFilters);
+                this.updateStats(allData);
+                this.renderTable(allData);
+                this.renderPagination(allData.length);
+            }
+            
+            updateStats(data) {
+                const total = data.length;
+                const active = data.filter(item => item.status === 'active').length;
+                const pending = data.filter(item => item.status === 'pending').length;
+                const error = data.filter(item => item.status === 'error').length;
+                
+                document.getElementById('totalCount').textContent = total;
+                document.getElementById('activeCount').textContent = active;
+                document.getElementById('pendingCount').textContent = pending;
+                document.getElementById('errorCount').textContent = error;
+            }
+            
+            renderTable(data) {
+                const startIndex = (this.currentPage - 1) * CONFIG.itemsPerPage;
+                const endIndex = startIndex + CONFIG.itemsPerPage;
+                const pageData = data.slice(startIndex, endIndex);
+                
+                const tbody = document.getElementById('protocolsBody');
+                
+                if (pageData.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+                                <i class="bi bi-inbox fs-1 text-muted"></i>
+                                <p class="mt-2 text-muted">Нет данных для отображения</p>
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                tbody.innerHTML = pageData.map(item => `
+                    <tr>
+                        <td><span class="badge bg-light text-dark">#${item.id}</span></td>
+                        <td>
+                            <strong>${item.name}</strong>
+                            ${item.description ? `<br><small class="text-muted">${item.description.substring(0, 60)}...</small>` : ''}
+                        </td>
+                        <td>
+                            <span class="badge ${this.getTypeBadgeClass(item.type)}">
+                                ${this.getTypeLabel(item.type)}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="${this.getStatusClass(item.status)}">
+                                <i class="bi ${this.getStatusIcon(item.status)} me-1"></i>
+                                ${this.getStatusLabel(item.status)}
+                            </span>
+                        </td>
+                        <td>${item.createdAt}</td>
+                        <td>${item.updatedAt}</td>
+                        <td class="text-center">
+                            <button class="btn btn-sm btn-outline-primary me-1" onclick="uiManager.showEditModal(${item.id})">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="uiManager.deleteProtocol(${item.id})">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+            
+            renderPagination(totalItems) {
+                const totalPages = Math.ceil(totalItems / CONFIG.itemsPerPage);
+                const pagination = document.getElementById('pagination');
+                
+                if (totalPages <= 1) {
+                    pagination.innerHTML = '';
+                    return;
+                }
+                
+                let html = '';
+                
+                // Previous button
+                html += `
+                    <li class="page-item ${this.currentPage === 1 ? 'disabled' : ''}">
+                        <a class="page-link" href="#" onclick="uiManager.changePage(${this.currentPage - 1})">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                `;
+                
+                // Page numbers
+                for (let i = 1; i <= totalPages; i++) {
+                    if (i === 1 || i === totalPages || (i >= this.currentPage - 1 && i <= this.currentPage + 1)) {
+                        html += `
+                            <li class="page-item ${i === this.currentPage ? 'active' : ''}">
+                                <a class="page-link" href="#" onclick="uiManager.changePage(${i})">${i}</a>
+                            </li>
+                        `;
+                    } else if (i === this.currentPage - 2 || i === this.currentPage + 2) {
+                        html += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+                    }
+                }
+                
+                // Next button
+                html += `
+                    <li class="page-item ${this.currentPage === totalPages ? 'disabled' : ''}">
+                        <a class="page-link" href="#" onclick="uiManager.changePage(${this.currentPage + 1})">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                `;
+                
+                pagination.innerHTML = html;
+            }
+            
+            changePage(page) {
+                this.currentPage = page;
+                this.loadData();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            
+            showAddModal() {
+                document.getElementById('modalTitle').textContent = 'Новый протокол';
+                document.getElementById('protocolForm').reset();
+                document.getElementById('protocolId').value = '';
+                
+                const modal = new bootstrap.Modal(document.getElementById('protocolModal'));
+                modal.show();
+            }
+            
+            showEditModal(id) {
+                const protocol = this.db.read(id);
+                if (!protocol) return;
+                
+                document.getElementById('modalTitle').textContent = 'Редактировать протокол';
+                document.getElementById('protocolId').value = protocol.id;
+                document.getElementById('protocolName').value = protocol.name;
+                document.getElementById('protocolType').value = protocol.type;
+                document.getElementById('protocolDescription').value = protocol.description || '';
+                document.getElementById('protocolStatus').value = protocol.status;
+                document.getElementById('protocolPriority').value = protocol.priority || 'medium';
+                document.getElementById('protocolVersion').value = protocol.version || '';
+                document.getElementById('protocolResponsible').value = protocol.responsible || '';
+                
+                const modal = new bootstrap.Modal(document.getElementById('protocolModal'));
+                modal.show();
+            }
+            
+            saveProtocol() {
+                const form = document.getElementById('protocolForm');
+                if (!form.checkValidity()) {
+                    form.reportValidity();
+                    return;
+                }
+                
+                const protocolData = {
+                    name: document.getElementById('protocolName').value,
+                    type: document.getElementById('protocolType').value,
+                    description: document.getElementById('protocolDescription').value,
+                    status: document.getElementById('protocolStatus').value,
+                    priority: document.getElementById('protocolPriority').value,
+                    version: document.getElementById('protocolVersion').value,
+                    responsible: document.getElementById('protocolResponsible').value
+                };
+                
+                const protocolId = document.getElementById('protocolId').value;
+                
+                if (protocolId) {
+                    // Update existing
+                    this.db.update(parseInt(protocolId), protocolData);
+                    this.showToast('Протокол успешно обновлен', 'success');
+                } else {
+                    // Create new
+                    this.db.create(protocolData);
+                    this.showToast('Протокол успешно создан', 'success');
+                }
+                
+                // Close modal and refresh
+                bootstrap.Modal.getInstance(document.getElementById('protocolModal')).hide();
+                this.loadData();
+            }
+            
+            deleteProtocol(id) {
+                if (confirm('Вы уверены, что хотите удалить этот протокол?')) {
+                    this.db.delete(id);
+                    this.showToast('Протокол удален', 'warning');
+                    this.loadData();
+                }
+            }
+            
+            showToast(message, type = 'info') {
+                // Create toast element
+                const toastId = 'toast-' + Date.now();
+                const toastHtml = `
+                    <div id="${toastId}" class="toast align-items-center text-bg-${type} border-0 position-fixed bottom-0 end-0 m-3" role="alert">
+                        <div class="d-flex">
+                            <div class="toast-body">
+                                <i class="bi ${type === 'success' ? 'bi-check-circle' : type === 'warning' ? 'bi-exclamation-triangle' : 'bi-info-circle'} me-2"></i>
+                                ${message}
+                            </div>
+                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                        </div>
+                    </div>
+                `;
+                
+                // Add to DOM
+                document.body.insertAdjacentHTML('beforeend', toastHtml);
+                
+                // Show toast
+                const toastElement = document.getElementById(toastId);
+                const toast = new bootstrap.Toast(toastElement, { delay: 3000 });
+                toast.show();
+                
+                // Remove after hide
+                toastElement.addEventListener('hidden.bs.toast', () => {
+                    toastElement.remove();
+                });
+            }
+            
+            // Helper methods
+            getTypeLabel(type) {
+                const labels = {
+                    'security': 'Безопасность',
+                    'backup': 'Бэкап',
+                    'maintenance': 'Обслуживание',
+                    'access': 'Доступ',
+                    'other': 'Другое'
+                };
+                return labels[type] || type;
+            }
+            
+            getTypeBadgeClass(type) {
+                const classes = {
+                    'security': 'bg-danger bg-opacity-10 text-danger',
+                    'backup': 'bg-primary bg-opacity-10 text-primary',
+                    'maintenance': 'bg-warning bg-opacity-10 text-warning',
+                    'access': 'bg-success bg-opacity-10 text-success',
+                    'other': 'bg-secondary bg-opacity-10 text-secondary'
+                };
+                return classes[type] || 'bg-light text-dark';
+            }
+            
+            getStatusLabel(status) {
+                const labels = {
+                    'active': 'Активный',
+                    'inactive': 'Неактивный',
+                    'pending': 'На проверке',
+                    'error': 'С ошибками'
+                };
+                return labels[status] || status;
+            }
+            
+            getStatusClass(status) {
+                const classes = {
+                    'active': 'status-active',
+                    'inactive': 'text-muted',
+                    'pending': 'text-warning',
+                    'error': 'status-inactive'
+                };
+                return classes[status] || '';
+            }
+            
+            getStatusIcon(status) {
+                const icons = {
+                    'active': 'bi-check-circle-fill',
+                    'inactive': 'bi-x-circle-fill',
+                    'pending': 'bi-clock-history',
+                    'error': 'bi-exclamation-triangle-fill'
+                };
+                return icons[status] || 'bi-question-circle';
             }
         }
-        
-        async function deleteExecution(id) {
-            if (confirm('Удалить поручение?')) {
-                await supabase.from('execution').delete().eq('id', id);
-                loadExecutions();
-            }
-        }
+
+        // ====================
+        // INITIALIZATION
+        // ====================
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            const db = new DatabaseManager();
+            window.uiManager = new UIManager(db);
+        });
     </script>
 </body>
 </html>
